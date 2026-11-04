@@ -7,6 +7,7 @@ use App\Http\Responses\GenericResponse;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Carbon\Carbon;
 
 /**
  * Self-service profile/password for any authenticated role (Secretary,
@@ -45,6 +46,55 @@ class AccountController extends Controller
         $user->update($data + ['updated_by' => $user->id]);
 
         return GenericResponse::success('Profile updated successfully.', $this->profileCard($user->fresh()));
+    }
+
+    /**
+     * Clubs the authenticated user belongs to (via the club_user pivot),
+     * paginated. Used by Secretary/Speaker dashboards, which previously
+     * called the single-club /club/public/home endpoint and so could only
+     * ever show one club - this returns every club the user is actually a
+     * member of, the same relation Judge dashboard's multi-club list is
+     * built on.
+     */
+    public function clubs(Request $request)
+    {
+        $perPage = (int) $request->input('per_page', 4);
+
+        $clubs = $request->user()
+            ->clubs()
+            ->with('setting')
+            ->orderBy('club_name')
+            ->paginate($perPage);
+
+        $clubs->getCollection()->transform(function ($club) {
+            $competitionsCount = $club->competitions()->count();
+            $nextCompetition = $club->upcomingCompetitions()->orderBy('start_date')->first();
+            $eventsCount = $club->events()->count();
+            $nextEvent = $club->events()->where('event_date', '>', now())->orderBy('event_date')->first();
+
+            return [
+                'id'                 => $club->id,
+                'name'               => $club->club_name,
+                'description'        => $club->about ?: $club->tag_line,
+                'cover_image'        => $club->setting?->header_img_medium_url ?: $club->setting?->logo_url,
+                'competitions_count' => $competitionsCount,
+                'next_competition'   => $nextCompetition ? [
+                    'id'              => $nextCompetition->id,
+                    'name'            => $nextCompetition->name,
+                    'start_date'      => $nextCompetition->start_date,
+                    'remaining_days'  => (int) Carbon::now()->diffInDays($nextCompetition->start_date, false) + 1,
+                ] : null,
+                'events_count'       => $eventsCount,
+                'next_event'         => $nextEvent ? [
+                    'id'              => $nextEvent->id,
+                    'name'            => $nextEvent->name,
+                    'event_date'      => $nextEvent->event_date,
+                    'remaining_days'  => (int) Carbon::now()->diffInDays($nextEvent->event_date, false) + 1,
+                ] : null,
+            ];
+        });
+
+        return GenericResponse::success('Clubs fetched successfully.', $clubs);
     }
 
     public function updatePassword(Request $request)

@@ -167,7 +167,7 @@ class PagesRepository implements PagesRepositoryInterface
         $randomPages = Page::select('id', 'title', 'created_at', 'featured_image')
             ->where('club_id', $clubId)
             ->inRandomOrder()
-            ->take(6)
+            ->take(5)
             ->get();
 
         $lastPageChange = Page::where('club_id', $clubId)

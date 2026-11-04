@@ -301,7 +301,7 @@ class CompetitionRepository implements CompetitionRepositoryInterface
             'competitionMember.member:id,username'
         ])
         ->latest()
-        ->take(4)
+        ->take(5)
         ->get()
         ->map(function ($entry) {
             $competition = $entry->competitionMember->competition ?? null;

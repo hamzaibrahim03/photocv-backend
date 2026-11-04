@@ -11,6 +11,7 @@ use App\Http\Controllers\v1\ClubAdmin\EventController;
 use App\Http\Controllers\v1\ClubAdmin\CompetitionController;
 use App\Http\Controllers\v1\ClubAdmin\CompetitionResultController;
 use App\Http\Controllers\v1\PhotoCommentController;
+use App\Http\Controllers\v1\CompetitionEntryCommentController;
 use App\Http\Controllers\v1\Member\MemberCompetitionController;
 use App\Http\Controllers\v1\NoticeController;
 use App\Http\Controllers\v1\ClubAdmin\ClubNewsController;
@@ -132,6 +133,7 @@ Route::prefix('v1')->group(function() {
         // Secretary, judge, speaker, etc. via CommentsDrawMember/CommentsDrawClub)
         // can post a comment on it.
         Route::post('/photos/{photoId}/comments', [PhotoCommentController::class, 'store']);
+        Route::post('/competition-entries/{entryId}/comments', [CompetitionEntryCommentController::class, 'store']);
 
         // Self-service profile/password for any authenticated role - used by
         // Secretary and Speaker, which have no dedicated profile controller
@@ -139,6 +141,7 @@ Route::prefix('v1')->group(function() {
         Route::get('/account/profile', [AccountController::class, 'profile']);
         Route::put('/account/profile', [AccountController::class, 'updateProfile']);
         Route::put('/account/password', [AccountController::class, 'updatePassword']);
+        Route::get('/account/clubs', [AccountController::class, 'clubs']);
 
         //judges endpoints
         Route::prefix('judge')->name('judge.')->group(function () {
